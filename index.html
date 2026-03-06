@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Кайфовый gRust — Загрузка</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Yanone+Kaffeesatz:wght@300;400;600;700&family=Roboto+Condensed:wght@300;400;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --rust-orange: #e8611a;
+    --rust-red: #c0392b;
+    --ember: #ff6b2b;
+    --gold: #f5a623;
+    --dark: #0a0a0a;
+    --darker: #050505;
+    --steel: #2a2a2e;
+    --smoke: #1a1a1e;
+    --text-light: #e0ddd5;
+    --text-dim: #7a7672;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #0e0b08;
+    font-family: 'Roboto Condensed', sans-serif;
+    color: var(--text-light);
+  }
+
+  /* === BACKGROUND === */
+  .bg-layer {
+    position: fixed; inset: 0;
+    background: linear-gradient(170deg, #1a1210 0%, #1e1410 25%, #231812 50%, #1a120e 75%, #15100c 100%);
+  }
+
+  .bg-layer::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 50% at 50% 90%, rgba(232,97,26,0.2) 0%, transparent 60%);
+  }
+
+  .bg-layer::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 40% at 80% 10%, rgba(192,57,43,0.1) 0%, transparent 50%);
+  }
+
+  /* Noise texture overlay */
+  .noise {
+    position: fixed; inset: 0;
+    opacity: 0.04;
+    background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwBAMAAAClLOS0AAAAElBMVEUAAAAAAAAAAAAAAAAAAAAAAADgKxmiAAAABnRSTlMFCA0RFRkMJu8AAABpSURBVDjL7c0xDoAwDETRIaW3N+H+V4OwRBGxRMEKNfzqp7FlO3FHBwAAgH+dBmFNnMRPYQWrBas3TGGlYA2rWxjDmoL1vIbhajO4pNK4rjR8XGkcDH4bN8JH/GjciD+cR+X/AgAA+M8eBWAPDFkeBjcAAAAASUVORK5CYII=");
+    background-size: 48px;
+    pointer-events: none;
+  }
+
+  /* Scan lines */
+  .scanlines {
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* Vignette */
+  .vignette {
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse 80% 70% at 50% 50%, transparent 50%, rgba(0,0,0,0.6) 100%);
+    pointer-events: none;
+    z-index: 99;
+  }
+
+  /* === EMBER PARTICLES === */
+  .particles-container {
+    position: fixed; inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .ember {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    filter: blur(0.5px);
+  }
+
+  @keyframes float-up {
+    0% {
+      transform: translateY(0) translateX(0) scale(1);
+      opacity: 0;
+    }
+    10% { opacity: 1; }
+    90% { opacity: 0.6; }
+    100% {
+      transform: translateY(-110vh) translateX(var(--drift)) scale(0.2);
+      opacity: 0;
+    }
+  }
+
+  /* === MAIN CONTENT === */
+  .main-wrapper {
+    position: relative;
+    z-index: 10;
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Logo area */
+  .logo-section {
+    text-align: center;
+    margin-bottom: 50px;
+    animation: fadeInDown 1.2s ease-out both;
+  }
+
+  @keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .server-badge {
+    display: inline-block;
+    padding: 6px 20px;
+    border: 1px solid rgba(232,97,26,0.3);
+    border-radius: 2px;
+    font-family: 'Roboto Condensed', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--rust-orange);
+    margin-bottom: 20px;
+    background: rgba(232,97,26,0.05);
+    animation: fadeIn 1s 0.3s ease both;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .logo-title {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 82px;
+    line-height: 0.9;
+    letter-spacing: -2px;
+    text-transform: uppercase;
+    color: var(--text-light);
+    text-shadow:
+      0 0 60px rgba(232,97,26,0.15),
+      0 4px 20px rgba(0,0,0,0.5);
+    position: relative;
+  }
+
+  .logo-title .g-prefix {
+    color: var(--rust-orange);
+    font-weight: 700;
+    text-shadow:
+      0 0 30px rgba(232,97,26,0.4),
+      0 0 60px rgba(232,97,26,0.15);
+  }
+
+  .logo-subtitle {
+    font-family: 'Yanone Kaffeesatz', sans-serif;
+    font-size: 22px;
+    font-weight: 300;
+    letter-spacing: 12px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-top: 12px;
+    animation: fadeIn 1s 0.6s ease both;
+  }
+
+  /* Decorative line */
+  .divider {
+    width: 60px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--rust-orange), transparent);
+    margin: 30px auto;
+    animation: fadeIn 1s 0.8s ease both;
+  }
+
+  /* === FEATURES === */
+  .features {
+    display: flex;
+    gap: 32px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 55px;
+    max-width: 800px;
+    padding: 0 20px;
+  }
+
+  .feature-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    opacity: 0;
+    animation: fadeInUp 0.6s ease both;
+  }
+
+  .feature-item:nth-child(1) { animation-delay: 1s; }
+  .feature-item:nth-child(2) { animation-delay: 1.15s; }
+  .feature-item:nth-child(3) { animation-delay: 1.3s; }
+  .feature-item:nth-child(4) { animation-delay: 1.45s; }
+  .feature-item:nth-child(5) { animation-delay: 1.6s; }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .feature-icon {
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid rgba(232,97,26,0.25);
+    border-radius: 3px;
+    background: rgba(232,97,26,0.06);
+    flex-shrink: 0;
+  }
+
+  .feature-icon svg {
+    width: 14px; height: 14px;
+    stroke: var(--rust-orange);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .feature-text {
+    font-family: 'Roboto Condensed', sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+
+  /* === LOADING SECTION === */
+  .loading-section {
+    width: 420px;
+    max-width: 90vw;
+    animation: fadeIn 1s 1.8s ease both;
+  }
+
+  .loading-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .loading-label {
+    font-family: 'Roboto Condensed', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .loading-percent {
+    font-family: 'Oswald', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--rust-orange);
+    letter-spacing: 1px;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 3px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 2px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--rust-red), var(--rust-orange), var(--gold));
+    border-radius: 2px;
+    position: relative;
+    transition: width 0.3s ease;
+    box-shadow: 0 0 15px rgba(232,97,26,0.4);
+  }
+
+  .progress-bar::after {
+    content: '';
+    position: absolute;
+    right: 0; top: -2px;
+    width: 7px; height: 7px;
+    background: var(--gold);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--rust-orange), 0 0 20px rgba(232,97,26,0.3);
+  }
+
+  /* Shimmer on progress */
+  .progress-bar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255,255,255,0.15) 50%,
+      transparent 100%
+    );
+    animation: shimmer 2s infinite;
+  }
+
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(200%); }
+  }
+
+  .loading-status {
+    font-family: 'Roboto Condensed', sans-serif;
+    font-size: 12px;
+    font-weight: 300;
+    color: rgba(255,255,255,0.2);
+    margin-top: 14px;
+    text-align: center;
+    letter-spacing: 0.5px;
+    min-height: 16px;
+  }
+
+  /* === MAP & PLAYERS INFO === */
+  .server-info {
+    position: fixed;
+    bottom: 30px;
+    left: 0; right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    animation: fadeIn 1s 2.2s ease both;
+  }
+
+  .info-block {
+    text-align: center;
+  }
+
+  .info-value {
+    font-family: 'Oswald', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-light);
+    letter-spacing: 1px;
+  }
+
+  .info-label {
+    font-family: 'Roboto Condensed', sans-serif;
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .info-separator {
+    width: 1px;
+    height: 30px;
+    background: rgba(255,255,255,0.06);
+    align-self: center;
+  }
+
+  /* === DISCORD BADGE === */
+  .discord-badge {
+    position: fixed;
+    top: 28px;
+    right: 30px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border: 1px solid rgba(88,101,242,0.2);
+    border-radius: 3px;
+    background: rgba(88,101,242,0.06);
+    text-decoration: none;
+    animation: fadeIn 1s 2s ease both;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .discord-badge:hover {
+    border-color: rgba(88,101,242,0.5);
+    background: rgba(88,101,242,0.12);
+  }
+
+  .discord-badge svg {
+    width: 16px; height: 16px;
+    fill: #5865F2;
+  }
+
+  .discord-badge span {
+    font-family: 'Roboto Condensed', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #5865F2;
+  }
+
+  /* === TOP LEFT BRANDING === */
+  .top-brand {
+    position: fixed;
+    top: 28px;
+    left: 30px;
+    animation: fadeIn 1s 2s ease both;
+  }
+
+  .top-brand-text {
+    font-family: 'Oswald', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.12);
+  }
+
+  /* === CROSSHAIR DECORATION === */
+  .crosshair {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    height: 600px;
+    pointer-events: none;
+    opacity: 0.02;
+    z-index: 1;
+  }
+
+  .crosshair::before,
+  .crosshair::after {
+    content: '';
+    position: absolute;
+    background: var(--text-light);
+  }
+
+  .crosshair::before {
+    width: 1px; height: 100%;
+    left: 50%; top: 0;
+  }
+
+  .crosshair::after {
+    width: 100%; height: 1px;
+    top: 50%; left: 0;
+  }
+
+  /* Breathing glow */
+  @keyframes breathe {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+
+  .glow-orb {
+    position: fixed;
+    width: 700px; height: 700px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(232,97,26,0.15) 0%, transparent 70%);
+    top: 65%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    animation: breathe 4s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 1;
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-layer"></div>
+<div class="noise"></div>
+<div class="scanlines"></div>
+<div class="vignette"></div>
+<div class="crosshair"></div>
+<div class="glow-orb"></div>
+
+<!-- Ember particles -->
+<div class="particles-container" id="particles"></div>
+
+<!-- Top branding -->
+<div class="top-brand">
+  <div class="top-brand-text">gRust</div>
+</div>
+
+<!-- Discord -->
+<div class="discord-badge">
+  <svg viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+  <span>Discord</span>
+</div>
+
+<!-- Main content -->
+<div class="main-wrapper">
+  <div class="logo-section">
+    <div class="server-badge">Garry's Mod • Rust</div>
+    <div class="logo-title">
+      КАЙФОВЫЙ<br><span class="g-prefix">g</span>RUST
+    </div>
+    <div class="logo-subtitle">Выживание без границ</div>
+    <div class="divider"></div>
+  </div>
+
+  <!-- Features -->
+  <div class="features">
+    <div class="feature-item">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      </div>
+      <span class="feature-text">Полная русификация</span>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      </div>
+      <span class="feature-text">Новые хазматы</span>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      </div>
+      <span class="feature-text">Инструменты</span>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </div>
+      <span class="feature-text">Активное сообщество</span>
+    </div>
+    <div class="feature-item">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      </div>
+      <span class="feature-text">Обновления</span>
+    </div>
+  </div>
+
+  <!-- Loading bar -->
+  <div class="loading-section">
+    <div class="loading-info">
+      <span class="loading-label">Загрузка</span>
+      <span class="loading-percent" id="percentText">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div class="loading-status" id="loadingStatus"></div>
+  </div>
+</div>
+
+<!-- Server info bottom -->
+<div class="server-info">
+  <div class="info-block">
+    <div class="info-value" id="mapName">rust_highland</div>
+    <div class="info-label">Карта</div>
+  </div>
+  <div class="info-separator"></div>
+  <div class="info-block">
+    <div class="info-value">128</div>
+    <div class="info-label">Тикрейт</div>
+  </div>
+</div>
+
+<script>
+  // === EMBER PARTICLES ===
+  const particlesEl = document.getElementById('particles');
+
+  function createEmber() {
+    const ember = document.createElement('div');
+    ember.classList.add('ember');
+
+    const size = Math.random() * 3 + 1;
+    const x = Math.random() * 100;
+    const duration = Math.random() * 8 + 6;
+    const drift = (Math.random() - 0.5) * 120;
+    const hue = Math.random() > 0.5 ? '25' : '15';
+    const lightness = 45 + Math.random() * 15;
+
+    ember.style.cssText = `
+      width: ${size}px;
+      height: ${size}px;
+      left: ${x}%;
+      bottom: -10px;
+      background: hsl(${hue}, 90%, ${lightness}%);
+      box-shadow: 0 0 ${size * 3}px hsl(${hue}, 90%, ${lightness}%);
+      --drift: ${drift}px;
+      animation: float-up ${duration}s linear forwards;
+    `;
+
+    particlesEl.appendChild(ember);
+    setTimeout(() => ember.remove(), duration * 1000);
+  }
+
+  setInterval(createEmber, 250);
+  for (let i = 0; i < 15; i++) setTimeout(createEmber, i * 100);
+
+  // === LOADING BAR SIMULATION ===
+  const progressBar = document.getElementById('progressBar');
+  const percentText = document.getElementById('percentText');
+  const loadingStatus = document.getElementById('loadingStatus');
+
+  const statuses = [
+    { at: 0, text: 'Подключение к серверу...' },
+    { at: 8, text: 'Получение информации о сервере...' },
+    { at: 15, text: 'Загрузка карты...' },
+    { at: 30, text: 'Загрузка моделей...' },
+    { at: 45, text: 'Загрузка текстур...' },
+    { at: 55, text: 'Загрузка материалов...' },
+    { at: 65, text: 'Загрузка звуков...' },
+    { at: 75, text: 'Загрузка аддонов из Workshop...' },
+    { at: 85, text: 'Инициализация Lua скриптов...' },
+    { at: 92, text: 'Отправка клиентских данных...' },
+    { at: 98, text: 'Почти готово...' },
+  ];
+
+  let progress = 0;
+  let statusIndex = 0;
+
+  function updateProgress() {
+    if (progress >= 100) return;
+
+    // Variable speed — slows near certain points
+    let increment = Math.random() * 1.2 + 0.2;
+    if (progress > 70 && progress < 90) increment *= 0.5;
+    if (progress > 95) increment *= 0.3;
+
+    progress = Math.min(progress + increment, 100);
+
+    progressBar.style.width = progress + '%';
+    percentText.textContent = Math.floor(progress) + '%';
+
+    // Update status text
+    while (statusIndex < statuses.length && progress >= statuses[statusIndex].at) {
+      loadingStatus.textContent = statuses[statusIndex].text;
+      statusIndex++;
+    }
+
+    if (progress < 100) {
+      setTimeout(updateProgress, 100 + Math.random() * 200);
+    } else {
+      percentText.textContent = '100%';
+      loadingStatus.textContent = 'Добро пожаловать!';
+    }
+  }
+
+  // =============================================
+  // GARRY'S MOD JS HOOKS
+  // =============================================
+  function GameDetails(servername, serverurl, mapname, maxplayers, steamid, gamemode) {
+    if (mapname) document.getElementById('mapName').textContent = mapname;
+  }
+
+  function SetStatusChanged(status) {
+    loadingStatus.textContent = status;
+  }
+
+  function SetFilesTotal(total) {}
+  function SetFilesNeeded(needed) {}
+
+  function DownloadingFile(fileName) {
+    loadingStatus.textContent = 'Загрузка: ' + fileName;
+  }
+
+  // Start simulated loading
+  setTimeout(updateProgress, 500);
+</script>
+</body>
+</html>
